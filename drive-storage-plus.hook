@@ -1,0 +1,5 @@
+#!/bin/bash
+state="$HOME/.local/state/drive-storage-plus"
+if [[ -f "$state/installed.json" && -f "$state/source/install.py" ]]; then
+    /usr/bin/python3 "$state/source/install.py" repair
+fi

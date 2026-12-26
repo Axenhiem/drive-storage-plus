@@ -1,0 +1,8 @@
+#!/bin/bash
+# A runtime or source change requires a fresh compatibility check.
+set -euo pipefail
+cd "$(dirname "$0")"
+{
+    stat -Lc '%i %s %Y %Z' /usr/bin/python3 /usr/bin/folio /usr/lib/libQt6{Core,Qml,Quick}.so.6
+    sha256sum *.qml *.h *.cpp *.json hover.qrc rebuild ../files/*.py ../files/folio.json
+} | sha256sum | cut -d' ' -f1

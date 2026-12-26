@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "axenhiem.drive-storage-plus",
+  "name": "Drive Storage Plus",
+  "version": "1.2.2",
+  "author": "Axenhiem",
+  "description": "Hover over the drive icon for used, total and free space. Click to open Files. Optional drive and folder meters for Folio.",
+  "kinds": ["bar-widget"],
+  "entryPoints": {"barWidget": "DriveWidget.qml"},
+  "barWidget": {
+    "displayName": "Drive Storage Plus",
+    "description": "Available space on the drive containing your home folder.",
+    "allowMultiple": false,
+    "category": "System",
+    "defaultSection": "right"
+  }
+}

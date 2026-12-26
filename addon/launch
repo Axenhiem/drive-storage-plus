@@ -1,0 +1,16 @@
+#!/bin/bash
+dir=$(dirname -- "$0")
+state="$HOME/.local/state/drive-storage-plus"
+[[ -f "$state/installed.json" ]] || exec /usr/bin/folio "$@"
+plugin="${XDG_DATA_HOME:-$HOME/.local/share}/folio/plugins/drive-storage-plus"
+if [[ ! -r "$plugin/capacity.py" || ! -r "$plugin/manifest.json" ]]; then
+    /usr/bin/python3 "$state/source/install.py" repair --storage-only
+fi
+id=$("$dir/build-id") || exec /usr/bin/folio "$@"
+if [[ ! -s "$dir/generic/libdrivestorageplus.so" || ! -f "$dir/.checked" || $(<"$dir/.checked") != "$id" ]]; then
+    if [[ -f "$dir/.failed" && $(<"$dir/.failed") == "$id" ]]; then exec /usr/bin/folio "$@"; fi
+    "$dir/ensure" || exec /usr/bin/folio "$@"
+fi
+export DRIVE_PLUS_DIR="$dir"
+export QT_PLUGIN_PATH="$dir${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+exec /usr/bin/folio -plugin drivestorageplus "$@"

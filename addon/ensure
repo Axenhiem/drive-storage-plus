@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(./build-id)
+if [[ -s generic/libdrivestorageplus.so && -f .checked && $(<.checked) == "$id" ]]; then exit 0; fi
+if ./rebuild --if-needed >last-check.log 2>&1; then
+    : >.failed
+    echo "Files storage checks passed."
+    exit 0
+fi
+printf '%s\n' "$id" >.failed
+echo "Files storage compatibility check failed. See $PWD/last-check.log" >&2
+if [[ -n ${WAYLAND_DISPLAY:-} ]] && command -v notify-send >/dev/null; then
+    notify-send "Files storage add-on paused" "Files will open normally. See ~/.local/share/drive-storage-plus/addon/last-check.log for details."
+fi
+exit 1

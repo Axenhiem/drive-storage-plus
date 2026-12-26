@@ -1,0 +1,46 @@
+#!/bin/bash
+# Build, exercise the actual Files UI offscreen, then publish the new library atomically.
+set -euo pipefail
+cd "$(dirname "$0")"
+exec 9>.build.lock
+flock -w 50 9
+mkdir -p generic
+id=$(./build-id)
+lib=generic/libdrivestorageplus.so
+if [[ ${1:-} == --if-needed && -s $lib && -f .checked && $(<.checked) == "$id" ]]; then exit 0; fi
+tmp=$(mktemp -d "$PWD/.build-XXXXXXXX")
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir -p "$tmp/generic"
+includes=$(pkg-config --cflags-only-I Qt6Quick Qt6Test)
+/usr/lib/qt6/moc $includes hover.cpp -o "$tmp/hover.moc"
+/usr/lib/qt6/moc $includes foldermeter.h -o "$tmp/foldermeter.cpp"
+/usr/lib/qt6/moc $includes verify.cpp -o "$tmp/verify.moc"
+/usr/lib/qt6/rcc -name driveplus hover.qrc -o "$tmp/ui.cpp"
+opts=(-O1 -std=c++17 -Wall -fPIC -shared -Wl,-z,defs -iquote . -I"$tmp")
+g++ "${opts[@]}" hover.cpp "$tmp/foldermeter.cpp" "$tmp/ui.cpp" $(pkg-config --cflags --libs Qt6Quick) -o "$tmp/$lib"
+g++ "${opts[@]}" verify.cpp $(pkg-config --cflags --libs Qt6Quick Qt6Test) -o "$tmp/generic/libverify.so"
+(
+    unset WAYLAND_DISPLAY DISPLAY QT_QPA_GENERIC_PLUGINS
+    export HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/run" QT_PLUGIN_PATH="$tmp"
+    export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
+    export XDG_CACHE_HOME="$HOME/.cache" XDG_STATE_HOME="$HOME/.local/state"
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$tmp/absent"
+    export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software FOLIO_PLUGINS_PATH="$tmp/plugins"
+    mkdir -m 700 "$tmp/run"
+    mkdir -p "$XDG_CONFIG_HOME/folio" "$HOME/test/MeasureThisFolder"
+    printf '[General]\nviewMode=list\n' >"$XDG_CONFIG_HOME/folio/folio.conf"
+    dd if=/dev/urandom of="$HOME/test/MeasureThisFolder/payload" bs=1M count=2 status=none
+    fixture="$tmp/plugins/drive-storage-plus"
+    mkdir -p "$fixture"
+    cp ../files/capacity.py "$fixture/"
+    cp ../files/sample.py "$fixture/"
+    sed 's/"-I", "capacity.py"/"-B", "sample.py"/' ../files/folio.json >"$fixture/manifest.json"
+    cd "$HOME"
+    timeout -k 2 12 /usr/bin/folio -plugin drivestorageplus -plugin storageverify "$HOME/test"
+    test -s "$tmp/run/passed"
+)
+[[ $id == "$(./build-id)" ]]
+printf '%s\n' "$id" >"$tmp/checked"
+mv -f "$tmp/$lib" "$lib"
+mv -f "$tmp/checked" .checked
+echo "Verified System navigation, other drives, in-place refresh, usage tooltip and folder sizes in Files."

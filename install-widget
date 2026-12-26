@@ -1,0 +1,26 @@
+#!/bin/bash
+# For local copies. Git installs already live in the plugin directory.
+set -euo pipefail
+cd "$(dirname "$0")"
+id=axenhiem.drive-storage-plus
+base="$HOME/.config/omarchy/plugins"
+target="$base/$id"
+omarchy plugin validate "$PWD"
+if [[ -e "$target" || -L "$target" ]]; then
+    echo "Already present. Use omarchy plugin enable $id or remove the old installation first." >&2
+    exit 1
+fi
+mkdir -p "$base"
+stage=$(mktemp -d "$base/.drive-plus-XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+cp -R manifest.json DriveWidget.qml Reading.js i18n README.md LICENSE VERSION docs preview.png "$stage/"
+omarchy plugin validate "$stage"
+mv -Tn -- "$stage" "$target"
+[[ ! -e "$stage" ]] || exit 1
+omarchy-shell shell rescanPlugins >/dev/null
+if omarchy-shell shell listPlugins | jq -e 'any(.[]; .id == "omarchy.monitor" and .enabled)' >/dev/null; then
+    omarchy plugin enable "$id" --section right --before omarchy.monitor
+else
+    omarchy plugin enable "$id" --section right
+fi
+echo "Enabled Drive Storage Plus on the Omarchy bar."

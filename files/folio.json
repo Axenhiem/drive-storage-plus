@@ -1,0 +1,5 @@
+{
+    "folio": 1,
+    "section": {"title": "Drives", "rows": "all"},
+    "poll": {"every": 10, "command": ["python3", "-I", "capacity.py"]}
+}
