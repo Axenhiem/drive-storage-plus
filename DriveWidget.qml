@@ -11,8 +11,8 @@ BarWidget {
     moduleName: "axenhiem.drive-storage-plus"
     readonly property bool showIcon: String(setting("showIcon", true)) !== "false"
     visible: showIcon
-    implicitWidth: showIcon ? display.implicitWidth : 0
-    implicitHeight: showIcon ? display.implicitHeight : 0
+    implicitWidth: !showIcon ? 0 : (root.vertical ? root.barSize : display.implicitWidth)
+    implicitHeight: !showIcon ? 0 : (root.vertical ? display.implicitHeight : root.barSize)
 
     property var sample: null
     readonly property bool automatic: String(setting("autoRefresh", true)) !== "false"
